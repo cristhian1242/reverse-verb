@@ -37,7 +37,7 @@ public:
     void stopPreview()  { previewPos = -1; }
     std::vector<float> getPeaks (bool fromResult, int bins);
     bool hasData (bool fromResult);
-    juce::File getWavFile() const { return wavFile; }
+    juce::File exportWav();   // guarda un WAV nuevo (nombre unico) y devuelve su ruta
 
     juce::AudioProcessorValueTreeState apvts;
     std::atomic<float> pointNorm { 0.0f };   // punto elegido (0..1)
@@ -46,7 +46,7 @@ public:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     void parameterChanged (const juce::String&, float) override { dirty = true; }
-    void writeWav (const juce::AudioBuffer<float>& b);
+    void writeWav (const juce::AudioBuffer<float>& b, const juce::File& f);
 
     juce::SpinLock lock;
     juce::AudioBuffer<float> captured { 2, 1 }, result { 2, 1 };
@@ -56,6 +56,8 @@ private:
     std::atomic<double> currentSr { 44100.0 };
     std::atomic<double> bpm { 120.0 };
     juce::File wavFile;
+    bool wavStale = true;
+    int wavCounter = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ReverseVerbAudioProcessor)
 };

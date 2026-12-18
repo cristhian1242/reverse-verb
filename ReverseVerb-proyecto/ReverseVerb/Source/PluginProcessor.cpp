@@ -28,14 +28,11 @@ ReverseVerbAudioProcessor::ReverseVerbAudioProcessor()
       apvts (*this, nullptr, "STATE", createLayout())
 {
     for (auto* id : paramIds) apvts.addParameterListener (id, this);
-    wavFile = juce::File::getSpecialLocation (juce::File::tempDirectory)
-                  .getChildFile ("ReverseVerb_" + juce::String::toHexString (juce::Random::getSystemRandom().nextInt()) + ".wav");
 }
 
 ReverseVerbAudioProcessor::~ReverseVerbAudioProcessor()
 {
     for (auto* id : paramIds) apvts.removeParameterListener (id, this);
-    wavFile.deleteFile();
 }
 
 void ReverseVerbAudioProcessor::prepareToPlay (double sampleRate, int)
@@ -241,14 +238,13 @@ void ReverseVerbAudioProcessor::render()
     {
         const juce::SpinLock::ScopedLockType l (lock);
         result.makeCopyOf (o);
+        wavStale = true;
     }
-    writeWav (o);
 }
 
-void ReverseVerbAudioProcessor::writeWav (const juce::AudioBuffer<float>& b)
+void ReverseVerbAudioProcessor::writeWav (const juce::AudioBuffer<float>& b, const juce::File& f)
 {
-    wavFile.deleteFile();
-    auto stream = std::make_unique<juce::FileOutputStream> (wavFile);
+    auto stream = std::make_unique<juce::FileOutputStream> (f);
     if (! stream->openedOk()) return;
     juce::WavAudioFormat fmt;
     std::unique_ptr<juce::AudioFormatWriter> w (
@@ -258,6 +254,25 @@ void ReverseVerbAudioProcessor::writeWav (const juce::AudioBuffer<float>& b)
         stream.release();   // el writer se queda con el stream
         w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());
     }
+}
+
+// Cada exportacion nueva usa un nombre distinto, asi FL Studio no reutiliza el sample anterior.
+juce::File ReverseVerbAudioProcessor::exportWav()
+{
+    juce::AudioBuffer<float> copy;
+    {
+        const juce::SpinLock::ScopedLockType l (lock);
+        if (result.getNumSamples() <= 1) return {};
+        if (! wavStale && wavFile.existsAsFile()) return wavFile;
+        copy.makeCopyOf (result);
+        wavStale = false;
+    }
+    auto folder = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Reverse Verb");
+    folder.createDirectory();
+    wavFile = folder.getChildFile ("ReverseVerb_" + juce::Time::getCurrentTime().formatted ("%Y%m%d_%H%M%S")
+                                   + "_" + juce::String (++wavCounter) + ".wav");
+    writeWav (copy, wavFile);
+    return wavFile;
 }
 
 juce::AudioProcessorEditor* ReverseVerbAudioProcessor::createEditor()

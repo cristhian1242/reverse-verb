@@ -55,7 +55,7 @@ void WaveView::handle (const juce::MouseEvent& e)
     }
     else if (e.mouseWasDraggedSinceMouseDown() && ! dragging && proc.hasData (true))
     {
-        auto f = proc.getWavFile();
+        auto f = proc.exportWav();
         if (f.existsAsFile())
         {
             dragging = true;
@@ -95,7 +95,7 @@ ReverseVerbAudioProcessorEditor::ReverseVerbAudioProcessorEditor (ReverseVerbAud
     capBtn.onClick = [this] { if (proc.isCapturing()) proc.stopCapture(); else proc.startCapture(); };
     prevBtn.onClick = [this] { if (proc.hasData (true)) proc.startPreview(); };
     stopBtn.onClick = [this] { proc.stopPreview(); };
-    openBtn.onClick = [this] { proc.getWavFile().revealToUser(); };
+    openBtn.onClick = [this] { auto f = proc.exportWav(); if (f.existsAsFile()) f.revealToUser(); };
 
     lenBox.addItemList ({ "1/2 bar", "1 bar", "2 bars", "4 bars" }, 1);
     divBox.addItemList ({ "1/4", "1/8", "1/16" }, 1);
