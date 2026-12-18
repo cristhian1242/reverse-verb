@@ -5,6 +5,9 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: ReverseVerb-proyecto/ReverseVerb
     steps:
       - uses: actions/checkout@v4
       - name: Configure
@@ -14,4 +17,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ReverseVerb-VST3
-          path: build/ReverseVerb_artefacts/Release/VST3/
+          path: ReverseVerb-proyecto/ReverseVerb/build/ReverseVerb_artefacts/Release/VST3/
